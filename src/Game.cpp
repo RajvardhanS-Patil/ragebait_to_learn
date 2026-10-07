@@ -920,89 +920,129 @@ void Game::drawDeathOverlay() {
     // Red tint flash
     sf::RectangleShape flash({static_cast<float>(WINDOW_W), static_cast<float>(WINDOW_H)});
     flash.setFillColor(sf::Color(theme.danger.r, theme.danger.g, theme.danger.b,
-                                  static_cast<uint8_t>(45 * alpha)));
+                                  static_cast<uint8_t>(40 * alpha)));
     window.draw(flash);
 
-    // Prominent Sad Avatar badge with animated tears
+    // 1. Transparent Person Cutout ONLY — NO background box!
     if (player.hasTextures()) {
         const sf::Texture& sadTex = player.getSadTexture();
-        float badgeSize = 88.0f;
-        float badgeX = WINDOW_W / 2.0f;
-        float badgeY = WINDOW_H / 2.0f - 110.0f;
-
-        // Badge background card
-        drawCapsule(badgeX - badgeSize * 0.5f - 4, badgeY - badgeSize * 0.5f - 4,
-                    badgeSize + 8, badgeSize + 8, theme.hudBg, theme.danger, 2.5f);
-
-        // Sad Face Sprite
-        sf::Sprite sadSpr(sadTex);
+        float cutoutH = 96.0f;
         float sW = static_cast<float>(sadTex.getSize().x);
         float sH = static_cast<float>(sadTex.getSize().y);
-        float sScale = (badgeSize * 0.92f) / sH;
+        float scale = cutoutH / sH;
+        float cx = WINDOW_W / 2.0f;
+        float cy = 56.0f;
+
+        sf::Sprite sadSpr(sadTex);
         sadSpr.setOrigin({sW * 0.5f, sH * 0.5f});
-        sadSpr.setScale({sScale, sScale});
-        sadSpr.setPosition({badgeX, badgeY});
+        sadSpr.setScale({scale, scale});
+        sadSpr.setPosition({cx, cy});
         sadSpr.setColor(sf::Color(255, 255, 255, static_cast<uint8_t>(255 * alpha)));
         window.draw(sadSpr);
 
-        // Streaming tear drops
-        float tearCycle = std::fmod(deathTimer * 80.0f, 26.0f);
-        for (float dx : {-18.0f, 18.0f}) {
+        // Animated streaming tear drops from face cutout
+        float tearCycle = std::fmod(deathTimer * 90.0f, 28.0f);
+        for (float dx : {-16.0f, 16.0f}) {
             sf::CircleShape tear(2.6f);
-            tear.setFillColor(sf::Color(90, 180, 255, static_cast<uint8_t>(210 * alpha)));
-            tear.setPosition({badgeX + dx, badgeY + badgeSize * 0.35f + tearCycle});
+            tear.setFillColor(sf::Color(90, 185, 255, static_cast<uint8_t>(220 * alpha)));
+            tear.setPosition({cx + dx, cy + 22.0f + tearCycle});
             window.draw(tear);
         }
     }
 
-    // Death roast message
-    drawText(deathLine, WINDOW_W / 2.0f, WINDOW_H / 2.0f - 30, 52,
-             sf::Color(theme.overlayText.r, theme.overlayText.g, theme.overlayText.b,
+    // 2. Roast message
+    drawText(deathLine, WINDOW_W / 2.0f, 118.0f, 32,
+             sf::Color(theme.danger.r, theme.danger.g, theme.danger.b,
                        static_cast<uint8_t>(255 * alpha)), true);
 
-    // Instant restart prompt
+    // 3. Instant restart prompt
     float promptAlpha = Util::clamp(deathTimer * 6.0f, 0, 1);
-    drawText("[ PRESS SPACE OR R TO RETRY ]", WINDOW_W / 2.0f, WINDOW_H / 2.0f + 25, 16,
+    drawText("[ PRESS SPACE OR R TO RETRY ]", WINDOW_W / 2.0f, 148.0f, 13,
              sf::Color(theme.accent.r, theme.accent.g, theme.accent.b,
                        static_cast<uint8_t>(255 * promptAlpha)), true);
 
-    // DSA concept educational insight
-    if (deathTimer > 0.35f) {
-        float hintAlpha = Util::clamp((deathTimer - 0.35f) * 3.5f, 0, 1);
-        drawText(currentLevel.dsaHint, WINDOW_W / 2.0f, WINDOW_H / 2.0f + 65, 13,
-                 sf::Color(theme.overlayText.r, theme.overlayText.g, theme.overlayText.b,
-                           static_cast<uint8_t>(180 * hintAlpha)), true);
+    // 4. Comprehensive DSA Concept Educational Panel
+    if (deathTimer > 0.15f) {
+        float hintAlpha = Util::clamp((deathTimer - 0.15f) * 4.0f, 0, 1);
+        uint8_t cardAlpha = static_cast<uint8_t>(245 * hintAlpha);
+
+        float cardW = 780.0f;
+        float cardH = 320.0f;
+        float cardX = (WINDOW_W - cardW) / 2.0f;
+        float cardY = 175.0f;
+
+        // Container card with border
+        drawCapsule(cardX, cardY, cardW, cardH,
+                    sf::Color(theme.hudBg.r, theme.hudBg.g, theme.hudBg.b, cardAlpha),
+                    sf::Color(theme.accent.r, theme.accent.g, theme.accent.b, cardAlpha),
+                    1.8f);
+
+        // Concept Header & Level name
+        drawText("💡 DSA CONCEPT: " + currentLevel.dsaConcept, cardX + 24.0f, cardY + 20.0f, 16,
+                 sf::Color(theme.accent.r, theme.accent.g, theme.accent.b, cardAlpha), false);
+
+        std::string lvlNum = (currentLevelIndex < 9 ? "0" : "") + std::to_string(currentLevelIndex + 1);
+        drawText("LEVEL " + lvlNum + " • " + currentLevel.name, cardX + cardW - 200.0f, cardY + 22.0f, 12,
+                 sf::Color(theme.hudText.r, theme.hudText.g, theme.hudText.b, static_cast<uint8_t>(180 * hintAlpha)), false);
+
+        // Header separator
+        sf::RectangleShape divider({cardW - 48.0f, 1.5f});
+        divider.setPosition({cardX + 24.0f, cardY + 44.0f});
+        divider.setFillColor(sf::Color(theme.solidTop.r, theme.solidTop.g, theme.solidTop.b, cardAlpha));
+        window.draw(divider);
+
+        // Detailed Multi-Line Explanation
+        std::istringstream stream(currentLevel.dsaHint);
+        std::string line;
+        float textY = cardY + 58.0f;
+        while (std::getline(stream, line)) {
+            if (line.empty()) {
+                textY += 8.0f;
+                continue;
+            }
+            sf::Color col = sf::Color(theme.hudText.r, theme.hudText.g, theme.hudText.b, cardAlpha);
+            int fontSize = 12;
+
+            if (line.rfind("WHAT HAPPENED:", 0) == 0 ||
+                line.rfind("THE TRAP MECHANIC:", 0) == 0 ||
+                line.rfind("KEY TAKEAWAY:", 0) == 0) {
+                col = sf::Color(theme.accent.r, theme.accent.g, theme.accent.b, cardAlpha);
+                fontSize = 13;
+            }
+            drawText(line, cardX + 24.0f, textY, fontSize, col, false);
+            textY += 18.0f;
+        }
     }
 }
 
 void Game::drawWinOverlay() {
     float alpha = Util::clamp(winTimer * 3.5f, 0, 1);
 
-    // Prominent Happy Avatar badge with victory bounce
+    // 1. Transparent Person Cutout ONLY — NO background box!
     if (player.hasTextures()) {
         const sf::Texture& happyTex = player.getHappyTexture();
-        float badgeSize = 86.0f;
-        float badgeX = WINDOW_W / 2.0f;
-        float bounceY = -std::abs(std::sin(winTimer * 8.0f)) * 7.0f;
-        float badgeY = WINDOW_H / 2.0f - 85.0f + bounceY;
-
-        drawCapsule(badgeX - badgeSize * 0.5f - 4, badgeY - badgeSize * 0.5f - 4,
-                    badgeSize + 8, badgeSize + 8, theme.hudBg, theme.accent, 2.5f);
-
-        sf::Sprite happySpr(happyTex);
+        float cutoutH = 110.0f;
         float sW = static_cast<float>(happyTex.getSize().x);
         float sH = static_cast<float>(happyTex.getSize().y);
-        float sScale = (badgeSize * 0.92f) / sH;
+        float scale = cutoutH / sH;
+        float cx = WINDOW_W / 2.0f;
+        float bounceY = -std::abs(std::sin(winTimer * 8.0f)) * 8.0f;
+        float cy = 80.0f + bounceY;
+
+        sf::Sprite happySpr(happyTex);
         happySpr.setOrigin({sW * 0.5f, sH * 0.5f});
-        happySpr.setScale({sScale, sScale});
-        happySpr.setPosition({badgeX, badgeY});
+        happySpr.setScale({scale, scale});
+        happySpr.setPosition({cx, cy});
         happySpr.setColor(sf::Color(255, 255, 255, static_cast<uint8_t>(255 * alpha)));
         window.draw(happySpr);
     }
 
-    drawText("STAGE CLEARED!", WINDOW_W / 2.0f, WINDOW_H / 2.0f - 10, 48,
+    drawText("STAGE CLEARED!", WINDOW_W / 2.0f, 160.0f, 44,
              sf::Color(theme.accent.r, theme.accent.g, theme.accent.b,
                        static_cast<uint8_t>(255 * alpha)), true);
+
+    drawText("MASTERED: " + currentLevel.dsaConcept, WINDOW_W / 2.0f, 205.0f, 17,
+             theme.hudText, true);
 }
 
 void Game::drawWinGameScreen() {
