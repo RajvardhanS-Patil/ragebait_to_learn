@@ -1,0 +1,16 @@
+# Build artifacts
+build/
+bin/
+*.o
+*.a
+*.so
+*.dylib
+*.dll
+*.exe
+
+# IDEs and OS specific
+.idea/
+.vscode/
+.DS_Store
+*.swp
+*.swo
