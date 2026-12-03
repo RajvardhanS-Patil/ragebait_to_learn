@@ -10,7 +10,7 @@ namespace Constants {
 // Window
 constexpr int WINDOW_W = 960;
 constexpr int WINDOW_H = 540;
-constexpr const char* GAME_TITLE = "AlgoTrap";
+constexpr const char* GAME_TITLE = "bachhaooo!!!";
 constexpr int FPS = 60;
 constexpr float FIXED_DT = 1.0f / FPS;
 

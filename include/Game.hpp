@@ -26,6 +26,7 @@ private:
     // ---- State machine (OOP: Enum Class) ----
     enum class GameState {
         MENU,
+        INTRO_STORY,
         LEVEL_SELECT,
         PLAYING,
         DEAD,
@@ -48,9 +49,22 @@ private:
 
     // ---- Level Progression & Level Select ----
     int highestUnlockedLevel = 0;
+    int lastPlayedLevel = 0;
     std::vector<bool> levelCompleted;
     std::vector<int> levelDeaths;
     int selectedLevelIndex = 0;
+
+    // ---- Save & Load system (persistent progress) ----
+    void saveGame();
+    bool loadGame();
+
+    // ---- Mobile Touch Controls (Level Devil Style) ----
+    bool touchLeftHeld = false;
+    bool touchRightHeld = false;
+    bool touchJumpHeld = false;
+    void handlePointerInput(float x, float y, bool isDown);
+    void releasePointerInput();
+    void drawTouchControls();
 
     // ---- Timing ----
     float deathTimer = 0;
@@ -97,11 +111,33 @@ private:
 
     // ---- State-specific updates ----
     void updateMenu(float dt);
+    void updateStoryIntro(float dt);
     void updateLevelSelect(float dt);
     void updatePlaying(float dt);
     void updateDead(float dt);
     void updateWinLevel(float dt);
     void updateWinGame(float dt);
+
+    // ---- Story Intro (GBA Style) ----
+    struct StorySlide {
+        std::string speaker;
+        std::string subtitle;
+        std::string text;
+        std::string expression; // "crying", "phone", "panic", "warning", "sprint"
+    };
+    std::vector<StorySlide> storySlides;
+    int currentStorySlide = 0;
+    float storyTypewriterTimer = 0.0f;
+    int storyCharsVisible = 0;
+    bool storyTypingFinished = false;
+    float storyPhoneRingingTimer = 0.0f;
+    sf::Texture texGbaBg;
+    sf::Texture texGbaPortrait;
+    bool hasGbaTextures = false;
+    bool loadStoryTextures();
+    void initStory();
+    void startStoryIntro();
+    void advanceStorySlide();
 
     // ---- Game actions ----
     void loadLevel(int index);
@@ -121,6 +157,7 @@ private:
     void drawLevel();
     void drawHUD();
     void drawMenu();
+    void drawStoryIntro();
     void drawLevelSelect();
     void drawDeathOverlay();
     void drawWinOverlay();
